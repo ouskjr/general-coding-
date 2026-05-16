@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0e0f12" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Prompt Optimizer" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='36' fill='%230e0f12'/><text x='50%25' y='58%25' font-family='-apple-system,BlinkMacSystemFont,sans-serif' font-size='96' font-weight='700' fill='%23e7e9ee' text-anchor='middle'>P</text></svg>" />
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%230e0f12'/><text x='50%25' y='62%25' font-family='-apple-system,sans-serif' font-size='38' font-weight='700' fill='%23e7e9ee' text-anchor='middle'>P</text></svg>" />
+<title>Prompt Optimizer</title>
+<style>
+  :root {
+    color-scheme: dark light;
+    --bg: #0e0f12;
+    --bg-elev: #16181d;
+    --bg-input: #1b1e25;
+    --border: #262a33;
+    --border-strong: #353a46;
+    --text: #e7e9ee;
+    --text-dim: #9aa1ad;
+    --text-faint: #6b7280;
+    --accent: #7aa2ff;
+    --accent-press: #5b86ee;
+    --danger: #ef6a6a;
+    --ok: #6dd3a3;
+
+    --role: #b89cff;
+    --context: #7ad0ff;
+    --format: #ffc77a;
+    --constraints: #ff9aa8;
+
+    --radius: 10px;
+    --radius-sm: 6px;
+    --gap: 14px;
+    --pad: 16px;
+    --tap: 44px;
+
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f6f7f9;
+      --bg-elev: #ffffff;
+      --bg-input: #ffffff;
+      --border: #e3e6eb;
+      --border-strong: #cdd2db;
+      --text: #15171c;
+      --text-dim: #5b6370;
+      --text-faint: #8a93a1;
+      --accent: #2f6fed;
+      --accent-press: #1f55c4;
+      --role: #6c4cd4;
+      --context: #1b7fb8;
+      --format: #b87811;
+      --constraints: #c8455a;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  body {
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    font-size: 16px;
+    line-height: 1.45;
+  }
+
+  .wrap {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 18px var(--pad) 80px;
+  }
+
+  header.top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  header.top h1 {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+  header.top .sub {
+    color: var(--text-faint);
+    font-size: 13px;
+  }
+
+  .card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: var(--pad);
+    margin-bottom: var(--gap);
+  }
+
+  label.field-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .badge.role { color: var(--role); border-color: color-mix(in srgb, var(--role) 35%, var(--border)); }
+  .badge.context { color: var(--context); border-color: color-mix(in srgb, var(--context) 35%, var(--border)); }
+  .badge.format { color: var(--format); border-color: color-mix(in srgb, var(--format) 35%, var(--border)); }
+  .badge.constraints { color: var(--constraints); border-color: color-mix(in srgb, var(--constraints) 35%, var(--border)); }
+
+  textarea, input[type="text"] {
+    width: 100%;
+    background: var(--bg-input);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 12px;
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.45;
+    resize: vertical;
+    outline: none;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  textarea { min-height: 92px; }
+  textarea#scenario { min-height: 110px; }
+  textarea:focus, input[type="text"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  textarea::placeholder { color: var(--text-faint); }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--gap);
+  }
+  @media (max-width: 640px) {
+    .row { grid-template-columns: 1fr; }
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--tap);
+    padding: 0 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-input);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 120ms ease, border-color 120ms ease, transform 60ms ease;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0b0c10;
+    font-weight: 600;
+  }
+  .btn.primary:hover { background: var(--accent-press); border-color: var(--accent-press); }
+  .btn.ghost { background: transparent; }
+  .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .actions .btn { flex: 1 1 auto; min-width: 140px; }
+
+  .status {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--text-dim);
+    min-height: 18px;
+  }
+  .status.error { color: var(--danger); }
+  .status.ok { color: var(--ok); }
+
+  .strength {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .strength .bar {
+    flex: 1;
+    height: 6px;
+    background: var(--bg-input);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .strength .bar > span {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 200ms ease;
+  }
+  .strength .pct {
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    color: var(--text-dim);
+    min-width: 40px;
+    text-align: right;
+  }
+
+  .checklist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-faint);
+  }
+  .chip.on { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--border)); }
+  .chip .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.7; }
+
+  pre.preview {
+    margin: 0;
+    padding: 14px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    color: var(--text);
+    max-height: 60dvh;
+    overflow: auto;
+  }
+  pre.preview .lbl { color: var(--text-faint); font-weight: 600; letter-spacing: 0.04em; }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    gap: 10px;
+  }
+  .section-head h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .config-link {
+    background: none;
+    border: none;
+    color: var(--text-faint);
+    font-size: 12px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 4px;
+  }
+  .config-link:hover { color: var(--accent); }
+
+  dialog {
+    background: var(--bg-elev);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    max-width: 460px;
+    width: calc(100% - 32px);
+  }
+  dialog::backdrop { background: rgba(0,0,0,0.55); }
+  dialog h3 { margin: 0 0 12px; font-size: 16px; }
+  dialog p { color: var(--text-dim); font-size: 13px; margin: 0 0 12px; }
+
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: spin 700ms linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  footer.bot {
+    margin-top: 22px;
+    color: var(--text-faint);
+    font-size: 12px;
+    text-align: center;
+  }
+  footer.bot code { font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>Prompt Optimizer</h1>
+      <div class="sub">Describe it. Shape it. Ship it.</div>
+    </div>
+    <button class="config-link" id="configBtn" aria-label="Configure Worker URL">Settings</button>
+  </header>
+
+  <section class="card">
+    <label class="field-label" for="scenario">Scenario</label>
+    <textarea id="scenario" placeholder="Describe what you want Claude to help with, in plain language. E.g. 'Draft a tactful email asking my landlord to fix the heating before winter.'"></textarea>
+    <div class="actions" style="margin-top:12px;">
+      <button class="btn primary" id="generateBtn">
+        <span id="genLabel">Generate suggestions</span>
+      </button>
+      <button class="btn ghost" id="clearBtn" type="button">Clear all</button>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>Levers</h2>
+    </div>
+
+    <div class="row">
+      <div>
+        <label class="field-label" for="role"><span class="badge role">Role</span></label>
+        <textarea id="role" data-lever="role" placeholder="Who Claude should act as. E.g. 'A friendly tenant rights advocate.'"></textarea>
+      </div>
+      <div>
+        <label class="field-label" for="context"><span class="badge context">Context</span></label>
+        <textarea id="context" data-lever="context" placeholder="Background and key facts Claude needs."></textarea>
+      </div>
+      <div>
+        <label class="field-label" for="format"><span class="badge format">Format</span></label>
+        <textarea id="format" data-lever="format" placeholder="The structure of the output. E.g. 'Email with subject line, 3 short paragraphs.'"></textarea>
+      </div>
+      <div>
+        <label class="field-label" for="constraints"><span class="badge constraints">Constraints</span></label>
+        <textarea id="constraints" data-lever="constraints" placeholder="Limits, tone, what to avoid. E.g. 'Polite but firm. Under 150 words.'"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>Assembled prompt</h2>
+    </div>
+
+    <div class="strength" aria-label="Prompt strength">
+      <div class="bar"><span id="strengthBar"></span></div>
+      <div class="pct" id="strengthPct">0%</div>
+    </div>
+    <div class="checklist" id="checklist" aria-label="Lever checklist"></div>
+
+    <pre class="preview" id="preview" aria-live="polite"></pre>
+
+    <div class="actions" style="margin-top:12px;">
+      <button class="btn" id="copyBtn">Copy</button>
+      <button class="btn primary" id="openBtn">Open in Claude</button>
+    </div>
+  </section>
+
+  <footer class="bot">
+    Frontend on GitHub Pages · API key lives only in a Cloudflare Worker secret.
+  </footer>
+</div>
+
+<dialog id="configDialog">
+  <h3>Worker URL</h3>
+  <p>Paste the URL of your deployed Cloudflare Worker (e.g. <code>https://prompt-optimizer.your-subdomain.workers.dev</code>). Stored locally in your browser only. No secrets are stored here.</p>
+  <input type="text" id="workerUrlInput" placeholder="https://...workers.dev" />
+  <div class="actions" style="margin-top:14px;">
+    <button class="btn" id="configCancel" type="button">Cancel</button>
+    <button class="btn primary" id="configSave" type="button">Save</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---- CONFIG ----------------------------------------------------------
+  // Set this to your deployed Cloudflare Worker URL before pushing to GitHub Pages.
+  // Example: "https://prompt-optimizer.your-subdomain.workers.dev"
+  // You can also override at runtime via the Settings dialog (stored in localStorage).
+  const DEFAULT_WORKER_URL = "";
+
+  const LEVERS = ["role", "context", "format", "constraints"];
+  const LEVER_LABELS = { role: "Role", context: "Context", format: "Format", constraints: "Constraints" };
+
+  const $ = (id) => document.getElementById(id);
+
+  const els = {
+    scenario: $("scenario"),
+    generateBtn: $("generateBtn"),
+    genLabel: $("genLabel"),
+    clearBtn: $("clearBtn"),
+    status: $("status"),
+    preview: $("preview"),
+    copyBtn: $("copyBtn"),
+    openBtn: $("openBtn"),
+    strengthBar: $("strengthBar"),
+    strengthPct: $("strengthPct"),
+    checklist: $("checklist"),
+    configBtn: $("configBtn"),
+    configDialog: $("configDialog"),
+    configCancel: $("configCancel"),
+    configSave: $("configSave"),
+    workerUrlInput: $("workerUrlInput"),
+    role: $("role"),
+    context: $("context"),
+    format: $("format"),
+    constraints: $("constraints"),
+  };
+
+  // ---- Worker URL handling --------------------------------------------
+  function getWorkerUrl() {
+    try {
+      const saved = localStorage.getItem("workerUrl");
+      if (saved) return saved.trim();
+    } catch {}
+    return DEFAULT_WORKER_URL;
+  }
+  function setWorkerUrl(url) {
+    try { localStorage.setItem("workerUrl", url.trim()); } catch {}
+  }
+
+  // ---- Status helpers --------------------------------------------------
+  function setStatus(msg, kind) {
+    els.status.textContent = msg || "";
+    els.status.className = "status" + (kind ? " " + kind : "");
+  }
+
+  // ---- Render preview, strength, checklist ----------------------------
+  function values() {
+    const v = {};
+    for (const k of LEVERS) v[k] = els[k].value.trim();
+    return v;
+  }
+
+  function assemblePrompt(v) {
+    const parts = [];
+    if (v.role) parts.push(`# Role\n${v.role}`);
+    if (v.context) parts.push(`# Context\n${v.context}`);
+    if (v.format) parts.push(`# Format\n${v.format}`);
+    if (v.constraints) parts.push(`# Constraints\n${v.constraints}`);
+    return parts.join("\n\n");
+  }
+
+  function render() {
+    const v = values();
+    els.preview.textContent = assemblePrompt(v) || "Your assembled prompt will appear here.";
+
+    const filled = LEVERS.filter((k) => v[k].length > 0);
+    const pct = Math.round((filled.length / LEVERS.length) * 100);
+    els.strengthBar.style.width = pct + "%";
+    els.strengthPct.textContent = pct + "%";
+
+    els.checklist.innerHTML = "";
+    for (const k of LEVERS) {
+      const on = v[k].length > 0;
+      const chip = document.createElement("span");
+      chip.className = "chip" + (on ? " on" : "");
+      chip.innerHTML = `<span class="dot"></span>${LEVER_LABELS[k]}`;
+      els.checklist.appendChild(chip);
+    }
+  }
+
+  for (const k of LEVERS) els[k].addEventListener("input", render);
+
+  // ---- Generate via Worker --------------------------------------------
+  async function generate() {
+    const scenario = els.scenario.value.trim();
+    if (!scenario) {
+      setStatus("Type a scenario first.", "error");
+      els.scenario.focus();
+      return;
+    }
+    const workerUrl = getWorkerUrl();
+    if (!workerUrl) {
+      setStatus("No Worker URL configured. Open Settings to paste your Cloudflare Worker URL.", "error");
+      return;
+    }
+
+    els.generateBtn.disabled = true;
+    els.genLabel.innerHTML = '<span class="spinner"></span> Generating';
+    setStatus("Asking Claude for suggestions…");
+
+    try {
+      const res = await fetch(workerUrl, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ scenario }),
+      });
+
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); } catch {
+        throw new Error(`Worker returned non-JSON (HTTP ${res.status}): ${text.slice(0, 200)}`);
+      }
+
+      if (!res.ok) {
+        const msg = data && data.error ? data.error : `HTTP ${res.status}`;
+        throw new Error(msg);
+      }
+
+      for (const k of LEVERS) {
+        if (typeof data[k] === "string") els[k].value = data[k];
+      }
+      render();
+      setStatus("Suggestions filled in. Edit any lever, then copy or open.", "ok");
+    } catch (err) {
+      setStatus("Error: " + (err && err.message ? err.message : String(err)), "error");
+    } finally {
+      els.generateBtn.disabled = false;
+      els.genLabel.textContent = "Generate suggestions";
+    }
+  }
+
+  els.generateBtn.addEventListener("click", generate);
+
+  // ---- Copy / Open / Clear --------------------------------------------
+  async function copyToClipboard(text) {
+    if (!text) return false;
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch {}
+      document.body.removeChild(ta);
+      return ok;
+    }
+  }
+
+  els.copyBtn.addEventListener("click", async () => {
+    const text = assemblePrompt(values());
+    if (!text) { setStatus("Nothing to copy yet.", "error"); return; }
+    const ok = await copyToClipboard(text);
+    setStatus(ok ? "Copied to clipboard." : "Copy failed.", ok ? "ok" : "error");
+  });
+
+  els.openBtn.addEventListener("click", async () => {
+    const text = assemblePrompt(values());
+    if (!text) { setStatus("Nothing to open yet.", "error"); return; }
+    await copyToClipboard(text);
+    window.open("https://claude.ai/new", "_blank", "noopener");
+    setStatus("Copied. Paste into the new Claude tab.", "ok");
+  });
+
+  els.clearBtn.addEventListener("click", () => {
+    els.scenario.value = "";
+    for (const k of LEVERS) els[k].value = "";
+    render();
+    setStatus("");
+    els.scenario.focus();
+  });
+
+  // ---- Settings dialog -------------------------------------------------
+  els.configBtn.addEventListener("click", () => {
+    els.workerUrlInput.value = getWorkerUrl();
+    if (typeof els.configDialog.showModal === "function") els.configDialog.showModal();
+    else els.configDialog.setAttribute("open", "");
+  });
+  els.configCancel.addEventListener("click", () => els.configDialog.close());
+  els.configSave.addEventListener("click", () => {
+    setWorkerUrl(els.workerUrlInput.value);
+    els.configDialog.close();
+    setStatus("Worker URL saved.", "ok");
+  });
+
+  // ---- Service worker --------------------------------------------------
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+  }
+
+  // ---- Initial render --------------------------------------------------
+  render();
+})();
+</script>
+</body>
+</html>
