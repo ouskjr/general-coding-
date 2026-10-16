@@ -1,6 +1,6 @@
 # Prompt Optimizer
 
-A personal, single-page web app that turns a plain-language scenario into a polished Claude prompt. You describe what you want help with; Claude suggests values for four prompt levers (Role, Context, Format, Constraints); you edit them; then you copy the assembled prompt or launch it directly into a new Claude chat. The frontend is a single `index.html` hosted free on GitHub Pages, and the Anthropic API key lives only inside a Cloudflare Worker that proxies the API call.
+A personal, single-page web app that turns a plain-language scenario into a polished Claude prompt. You describe what you want help with (or tap a template to start), Claude suggests values for eight prompt levers (Role, Context, Audience, Format, Tone, Constraints, Examples, Success criteria), you edit them or tap **Refine** to have Claude sharpen any single lever, then you copy the assembled prompt or launch it directly into a new Claude chat. It runs in any browser and installs as an app on iPhone, Android, Mac and Windows. The frontend is a single `index.html` hosted free on GitHub Pages, and the Anthropic API key lives only inside a Cloudflare Worker that proxies the API call.
 
 ---
 
@@ -88,14 +88,27 @@ https://prompt-optimizer.<your-subdomain>.workers.dev
 
 ---
 
-## Part 3 — Add to Home Screen on iPhone
+## Part 3 — Install it as an app (phone and desktop)
 
-1. Open the live URL in **Safari** on iPhone (not Chrome — only Safari can install PWAs on iOS).
+The same URL works everywhere. Installing it gives you its own icon and window, with no browser toolbar. The app shell loads offline; only Generate and Refine need a network connection.
+
+**iPhone / iPad (Safari)**
+1. Open the live URL in **Safari**.
 2. Tap the **Share** button (square with an arrow pointing up).
-3. Scroll down and tap **Add to Home Screen**.
-4. Tap **Add** in the top-right.
+3. Tap **Add to Home Screen**, then **Add**.
 
-The icon appears on your home screen. Launching it gives you a full-screen, app-like experience. The shell loads offline; only the "Generate suggestions" button needs network.
+**Android (Chrome)**
+1. Open the live URL in Chrome.
+2. Tap the **⋮** menu → **Add to Home screen** (or **Install app**).
+
+**Mac**
+- *Safari (macOS Sonoma or later):* **File → Add to Dock**.
+- *Chrome or Edge:* click the install icon at the right end of the address bar (a monitor with a down arrow), or **⋮ menu → Cast, save and share → Install page as app**. It then shows up in Launchpad and can be kept in the Dock.
+
+**Windows (Chrome or Edge)**
+- Click the install icon in the address bar, or **⋯ menu → Apps → Install this site as an app**. It's added to the Start menu and can be pinned to the taskbar.
+
+On phones, a bar pinned to the bottom of the screen keeps **Copy** and **Open in Claude** in thumb reach.
 
 ---
 
@@ -127,8 +140,14 @@ You're rate-limited or out of credit. Check the Anthropic console under **Billin
 **"Model did not return valid JSON"**
 Rare — usually a one-off. Click Generate again. If it persists, the model name in `worker/worker.js` may have been deprecated; check Anthropic's docs for the current Sonnet model ID and update the `MODEL` constant.
 
-**Service worker is serving an old version**
-After pushing changes, hard-reload the page (Cmd+Shift+R on desktop). On iPhone, remove the home-screen icon and re-add it, or in Safari Settings → Advanced → Website Data, remove the site.
+**Refine says "Unknown lever" or new levers stay empty after Generate**
+The Worker is still running the old version. Run `cd worker && wrangler deploy`.
+
+**App shows an old version**
+The app loads the newest version whenever you're online. If it still looks old, close and reopen it, or hard-reload the page (Cmd+Shift+R on desktop).
+
+**No install option on desktop**
+Install only works on the live `https://` GitHub Pages URL, not when opening `index.html` as a local file.
 
 **Worker deploy fails with "not authenticated"**
 Run `wrangler login` again.

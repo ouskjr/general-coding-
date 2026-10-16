@@ -8,8 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Prompt Optimizer" />
 <link rel="manifest" href="manifest.webmanifest" />
-<link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='36' fill='%230e0f12'/><text x='50%25' y='58%25' font-family='-apple-system,BlinkMacSystemFont,sans-serif' font-size='96' font-weight='700' fill='%23e7e9ee' text-anchor='middle'>P</text></svg>" />
-<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%230e0f12'/><text x='50%25' y='62%25' font-family='-apple-system,sans-serif' font-size='38' font-weight='700' fill='%23e7e9ee' text-anchor='middle'>P</text></svg>" />
+<meta name="mobile-web-app-capable" content="yes" />
+<link rel="apple-touch-icon" href="icons/icon-180.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
 <title>Prompt Optimizer</title>
 <style>
   :root {
@@ -31,6 +32,10 @@
     --context: #7ad0ff;
     --format: #ffc77a;
     --constraints: #ff9aa8;
+    --audience: #8de6a4;
+    --tone: #7eecd4;
+    --examples: #ffb088;
+    --success: #88c3ff;
 
     --radius: 10px;
     --radius-sm: 6px;
@@ -58,6 +63,10 @@
       --context: #1b7fb8;
       --format: #b87811;
       --constraints: #c8455a;
+      --audience: #2a8a4a;
+      --tone: #0e8c7a;
+      --examples: #c25b1a;
+      --success: #1f5fb8;
     }
   }
 
@@ -105,6 +114,7 @@
   label.field-label {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 8px;
     font-size: 13px;
     font-weight: 600;
@@ -128,10 +138,14 @@
     border: 1px solid var(--border);
     color: var(--text);
   }
-  .badge.role { color: var(--role); border-color: color-mix(in srgb, var(--role) 35%, var(--border)); }
-  .badge.context { color: var(--context); border-color: color-mix(in srgb, var(--context) 35%, var(--border)); }
-  .badge.format { color: var(--format); border-color: color-mix(in srgb, var(--format) 35%, var(--border)); }
+  .badge.role        { color: var(--role);        border-color: color-mix(in srgb, var(--role) 35%, var(--border)); }
+  .badge.context     { color: var(--context);     border-color: color-mix(in srgb, var(--context) 35%, var(--border)); }
+  .badge.format      { color: var(--format);      border-color: color-mix(in srgb, var(--format) 35%, var(--border)); }
   .badge.constraints { color: var(--constraints); border-color: color-mix(in srgb, var(--constraints) 35%, var(--border)); }
+  .badge.audience    { color: var(--audience);    border-color: color-mix(in srgb, var(--audience) 35%, var(--border)); }
+  .badge.tone        { color: var(--tone);        border-color: color-mix(in srgb, var(--tone) 35%, var(--border)); }
+  .badge.examples    { color: var(--examples);    border-color: color-mix(in srgb, var(--examples) 35%, var(--border)); }
+  .badge.success     { color: var(--success);     border-color: color-mix(in srgb, var(--success) 35%, var(--border)); }
 
   textarea, input[type="text"] {
     width: 100%;
@@ -278,7 +292,6 @@
     max-height: 60dvh;
     overflow: auto;
   }
-  pre.preview .lbl { color: var(--text-faint); font-weight: 600; letter-spacing: 0.04em; }
 
   .section-head {
     display: flex;
@@ -295,6 +308,10 @@
     text-transform: uppercase;
     letter-spacing: 0.06em;
   }
+  .section-head .hint {
+    font-size: 12px;
+    color: var(--text-faint);
+  }
 
   .config-link {
     background: none;
@@ -306,6 +323,57 @@
     border-radius: 4px;
   }
   .config-link:hover { color: var(--accent); }
+
+  /* Template chips row */
+  .templates {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 2px 0 8px;
+    margin-bottom: 10px;
+  }
+  .templates::-webkit-scrollbar { display: none; }
+  @media (min-width: 641px) { .templates { flex-wrap: wrap; } }
+  @media (max-width: 640px) { .refine-btn { min-height: 34px; padding: 4px 12px; font-size: 12px; } }
+  .tpl {
+    flex: 0 0 auto;
+    min-height: 32px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tpl:hover { color: var(--text); border-color: var(--accent); }
+  .tpl:active { transform: translateY(1px); }
+
+  /* Refine button inside label */
+  .refine-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-faint);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    min-height: 24px;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 120ms, border-color 120ms;
+  }
+  .refine-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+  .refine-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
   dialog {
     background: var(--bg-elev);
@@ -330,6 +398,23 @@
   }
   @keyframes spin { to { transform: rotate(360deg); } }
 
+  .mobile-bar { display: none; }
+  @media (max-width: 640px) {
+    .wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+    .mobile-bar {
+      display: flex;
+      gap: 10px;
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      padding: 10px var(--pad) calc(10px + env(safe-area-inset-bottom));
+      background: var(--bg-elev);
+      border-top: 1px solid var(--border);
+      z-index: 10;
+    }
+    .mobile-bar .btn { flex: 1; min-height: 48px; }
+    .mobile-bar .pct { align-self: center; font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; min-width: 36px; }
+  }
+
   footer.bot {
     margin-top: 22px;
     color: var(--text-faint);
@@ -351,6 +436,12 @@
   </header>
 
   <section class="card">
+    <div class="section-head">
+      <h2>Start from a template</h2>
+      <span class="hint">optional</span>
+    </div>
+    <div class="templates" id="templates" role="list" aria-label="Prompt templates"></div>
+
     <label class="field-label" for="scenario">Scenario</label>
     <textarea id="scenario" placeholder="Describe what you want Claude to help with, in plain language. E.g. 'Draft a tactful email asking my landlord to fix the heating before winter.'"></textarea>
     <div class="actions" style="margin-top:12px;">
@@ -365,26 +456,10 @@
   <section class="card">
     <div class="section-head">
       <h2>Levers</h2>
+      <span class="hint">tap Refine on any lever to sharpen it</span>
     </div>
 
-    <div class="row">
-      <div>
-        <label class="field-label" for="role"><span class="badge role">Role</span></label>
-        <textarea id="role" data-lever="role" placeholder="Who Claude should act as. E.g. 'A friendly tenant rights advocate.'"></textarea>
-      </div>
-      <div>
-        <label class="field-label" for="context"><span class="badge context">Context</span></label>
-        <textarea id="context" data-lever="context" placeholder="Background and key facts Claude needs."></textarea>
-      </div>
-      <div>
-        <label class="field-label" for="format"><span class="badge format">Format</span></label>
-        <textarea id="format" data-lever="format" placeholder="The structure of the output. E.g. 'Email with subject line, 3 short paragraphs.'"></textarea>
-      </div>
-      <div>
-        <label class="field-label" for="constraints"><span class="badge constraints">Constraints</span></label>
-        <textarea id="constraints" data-lever="constraints" placeholder="Limits, tone, what to avoid. E.g. 'Polite but firm. Under 150 words.'"></textarea>
-      </div>
-    </div>
+    <div class="row" id="leverGrid"></div>
   </section>
 
   <section class="card">
@@ -411,6 +486,12 @@
   </footer>
 </div>
 
+<nav class="mobile-bar" aria-label="Quick actions">
+  <span class="pct" id="mobilePct">0%</span>
+  <button class="btn" id="mobileCopyBtn" type="button">Copy</button>
+  <button class="btn primary" id="mobileOpenBtn" type="button">Open in Claude</button>
+</nav>
+
 <dialog id="configDialog">
   <h3>Worker URL</h3>
   <p>Paste the URL of your deployed Cloudflare Worker (e.g. <code>https://prompt-optimizer.your-subdomain.workers.dev</code>). Stored locally in your browser only. No secrets are stored here.</p>
@@ -431,8 +512,29 @@
   // You can also override at runtime via the Settings dialog (stored in localStorage).
   const DEFAULT_WORKER_URL = "";
 
-  const LEVERS = ["role", "context", "format", "constraints"];
-  const LEVER_LABELS = { role: "Role", context: "Context", format: "Format", constraints: "Constraints" };
+  // ---- Lever definitions ----------------------------------------------
+  const LEVERS = [
+    { key: "role",        label: "Role",             heading: "Role",             placeholder: "Who Claude should act as. E.g. 'A friendly tenant rights advocate.'" },
+    { key: "context",     label: "Context",          heading: "Context",          placeholder: "Background and key facts Claude needs." },
+    { key: "audience",    label: "Audience",         heading: "Audience",         placeholder: "Who the output is for. E.g. 'My landlord, who prefers direct communication.'" },
+    { key: "format",      label: "Format",           heading: "Format",           placeholder: "Structure of the output. E.g. 'Email with subject line, 3 short paragraphs.'" },
+    { key: "tone",        label: "Tone",             heading: "Tone",             placeholder: "How it should sound. E.g. 'Warm, firm, non-accusatory.'" },
+    { key: "constraints", label: "Constraints",      heading: "Constraints",      placeholder: "Limits and what to avoid. E.g. 'Under 150 words. No legal threats.'" },
+    { key: "examples",    label: "Examples",         heading: "Examples",         placeholder: "Short examples of the style or output you want." },
+    { key: "success",     label: "Success criteria", heading: "Success criteria", placeholder: "What good looks like. E.g. 'Landlord responds within 48h and schedules a visit.'" },
+  ];
+
+  // ---- Templates -------------------------------------------------------
+  const TEMPLATES = [
+    { label: "Email draft",           seed: "Draft an email to [recipient] about [topic]. The goal is to [desired outcome]." },
+    { label: "Meeting prep",          seed: "Help me prepare for a meeting with [who] about [topic]. I want to walk out having [outcome]." },
+    { label: "Difficult conversation", seed: "Help me prepare for a difficult conversation with [person] about [topic]. The outcome I want is [goal]." },
+    { label: "Decision help",         seed: "Help me decide between [option A] and [option B]. The context is [relevant factors]." },
+    { label: "Code review",           seed: "Review this [language] code and tell me how to improve it:\n\n[paste code]" },
+    { label: "Writing feedback",      seed: "Give me feedback on this [type of writing]. I care most about [aspect]:\n\n[paste text]" },
+    { label: "Learn something",       seed: "Teach me [topic] in a way that assumes I already know [prior knowledge] but have never [specific gap]." },
+    { label: "Brainstorm",            seed: "Brainstorm [number] ideas for [goal]. The constraints are [constraints]." },
+  ];
 
   const $ = (id) => document.getElementById(id);
 
@@ -453,11 +555,50 @@
     configCancel: $("configCancel"),
     configSave: $("configSave"),
     workerUrlInput: $("workerUrlInput"),
-    role: $("role"),
-    context: $("context"),
-    format: $("format"),
-    constraints: $("constraints"),
+    leverGrid: $("leverGrid"),
+    templates: $("templates"),
   };
+
+  // Will hold references to each lever's textarea + refine button.
+  const leverEls = {};
+
+  // ---- Build lever UI --------------------------------------------------
+  for (const L of LEVERS) {
+    const col = document.createElement("div");
+    col.innerHTML = `
+      <label class="field-label" for="lever-${L.key}">
+        <span class="badge ${L.key}">${L.label}</span>
+        <button class="refine-btn" type="button" data-refine="${L.key}" title="Ask Claude to refine this lever">
+          <span class="refine-label">Refine</span>
+        </button>
+      </label>
+      <textarea id="lever-${L.key}" data-lever="${L.key}" placeholder="${L.placeholder.replace(/"/g, "&quot;")}"></textarea>
+    `;
+    els.leverGrid.appendChild(col);
+    leverEls[L.key] = {
+      textarea: col.querySelector("textarea"),
+      refineBtn: col.querySelector(".refine-btn"),
+      refineLabel: col.querySelector(".refine-label"),
+    };
+    leverEls[L.key].textarea.addEventListener("input", render);
+    leverEls[L.key].refineBtn.addEventListener("click", () => refine(L.key));
+  }
+
+  // ---- Build template chips -------------------------------------------
+  for (const T of TEMPLATES) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "tpl";
+    chip.textContent = T.label;
+    chip.setAttribute("role", "listitem");
+    chip.addEventListener("click", () => {
+      els.scenario.value = T.seed;
+      els.scenario.focus();
+      try { els.scenario.setSelectionRange(T.seed.length, T.seed.length); } catch {}
+      setStatus(`Loaded "${T.label}" template. Edit the bracketed bits, then Generate.`, "ok");
+    });
+    els.templates.appendChild(chip);
+  }
 
   // ---- Worker URL handling --------------------------------------------
   function getWorkerUrl() {
@@ -480,16 +621,15 @@
   // ---- Render preview, strength, checklist ----------------------------
   function values() {
     const v = {};
-    for (const k of LEVERS) v[k] = els[k].value.trim();
+    for (const L of LEVERS) v[L.key] = leverEls[L.key].textarea.value.trim();
     return v;
   }
 
   function assemblePrompt(v) {
     const parts = [];
-    if (v.role) parts.push(`# Role\n${v.role}`);
-    if (v.context) parts.push(`# Context\n${v.context}`);
-    if (v.format) parts.push(`# Format\n${v.format}`);
-    if (v.constraints) parts.push(`# Constraints\n${v.constraints}`);
+    for (const L of LEVERS) {
+      if (v[L.key]) parts.push(`# ${L.heading}\n${v[L.key]}`);
+    }
     return parts.join("\n\n");
   }
 
@@ -497,34 +637,47 @@
     const v = values();
     els.preview.textContent = assemblePrompt(v) || "Your assembled prompt will appear here.";
 
-    const filled = LEVERS.filter((k) => v[k].length > 0);
+    const filled = LEVERS.filter((L) => v[L.key].length > 0);
     const pct = Math.round((filled.length / LEVERS.length) * 100);
     els.strengthBar.style.width = pct + "%";
     els.strengthPct.textContent = pct + "%";
+    $("mobilePct").textContent = pct + "%";
 
     els.checklist.innerHTML = "";
-    for (const k of LEVERS) {
-      const on = v[k].length > 0;
+    for (const L of LEVERS) {
+      const on = v[L.key].length > 0;
       const chip = document.createElement("span");
       chip.className = "chip" + (on ? " on" : "");
-      chip.innerHTML = `<span class="dot"></span>${LEVER_LABELS[k]}`;
+      chip.innerHTML = `<span class="dot"></span>${L.label}`;
       els.checklist.appendChild(chip);
     }
   }
 
-  for (const k of LEVERS) els[k].addEventListener("input", render);
+  // ---- Worker request --------------------------------------------------
+  async function callWorker(payload) {
+    const workerUrl = getWorkerUrl();
+    if (!workerUrl) throw new Error("No Worker URL configured. Open Settings to paste your Cloudflare Worker URL.");
 
-  // ---- Generate via Worker --------------------------------------------
+    const res = await fetch(workerUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); } catch {
+      throw new Error(`Worker returned non-JSON (HTTP ${res.status}): ${text.slice(0, 200)}`);
+    }
+    if (!res.ok) throw new Error(data && data.error ? data.error : `HTTP ${res.status}`);
+    return data;
+  }
+
+  // ---- Generate full lever set ----------------------------------------
   async function generate() {
     const scenario = els.scenario.value.trim();
     if (!scenario) {
-      setStatus("Type a scenario first.", "error");
+      setStatus("Type a scenario first (or tap a template).", "error");
       els.scenario.focus();
-      return;
-    }
-    const workerUrl = getWorkerUrl();
-    if (!workerUrl) {
-      setStatus("No Worker URL configured. Open Settings to paste your Cloudflare Worker URL.", "error");
       return;
     }
 
@@ -533,28 +686,12 @@
     setStatus("Asking Claude for suggestions…");
 
     try {
-      const res = await fetch(workerUrl, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ scenario }),
-      });
-
-      const text = await res.text();
-      let data;
-      try { data = JSON.parse(text); } catch {
-        throw new Error(`Worker returned non-JSON (HTTP ${res.status}): ${text.slice(0, 200)}`);
-      }
-
-      if (!res.ok) {
-        const msg = data && data.error ? data.error : `HTTP ${res.status}`;
-        throw new Error(msg);
-      }
-
-      for (const k of LEVERS) {
-        if (typeof data[k] === "string") els[k].value = data[k];
+      const data = await callWorker({ scenario });
+      for (const L of LEVERS) {
+        if (typeof data[L.key] === "string") leverEls[L.key].textarea.value = data[L.key];
       }
       render();
-      setStatus("Suggestions filled in. Edit any lever, then copy or open.", "ok");
+      setStatus("Suggestions filled in. Edit any lever, tap Refine to sharpen, then copy or open.", "ok");
     } catch (err) {
       setStatus("Error: " + (err && err.message ? err.message : String(err)), "error");
     } finally {
@@ -564,6 +701,43 @@
   }
 
   els.generateBtn.addEventListener("click", generate);
+
+  // ---- Refine a single lever ------------------------------------------
+  async function refine(key) {
+    const scenario = els.scenario.value.trim();
+    const current = leverEls[key].textarea.value.trim();
+    const levers = values();
+
+    if (!scenario && !current) {
+      setStatus("Add a scenario or some text in this lever first.", "error");
+      return;
+    }
+
+    const btn = leverEls[key].refineBtn;
+    const label = leverEls[key].refineLabel;
+    const originalText = label.textContent;
+    btn.disabled = true;
+    label.innerHTML = '<span class="spinner"></span>';
+    setStatus(`Refining ${LEVERS.find((l) => l.key === key).label.toLowerCase()}…`);
+
+    try {
+      const data = await callWorker({
+        refine: { lever: key, scenario, current, levers },
+      });
+      if (typeof data[key] === "string" && data[key].trim()) {
+        leverEls[key].textarea.value = data[key];
+        render();
+        setStatus(`Refined ${LEVERS.find((l) => l.key === key).label.toLowerCase()}.`, "ok");
+      } else {
+        setStatus("Refine returned nothing. Try again.", "error");
+      }
+    } catch (err) {
+      setStatus("Error: " + (err && err.message ? err.message : String(err)), "error");
+    } finally {
+      btn.disabled = false;
+      label.textContent = originalText;
+    }
+  }
 
   // ---- Copy / Open / Clear --------------------------------------------
   async function copyToClipboard(text) {
@@ -585,24 +759,29 @@
     }
   }
 
-  els.copyBtn.addEventListener("click", async () => {
+  async function onCopy() {
     const text = assemblePrompt(values());
     if (!text) { setStatus("Nothing to copy yet.", "error"); return; }
     const ok = await copyToClipboard(text);
     setStatus(ok ? "Copied to clipboard." : "Copy failed.", ok ? "ok" : "error");
-  });
+  }
 
-  els.openBtn.addEventListener("click", async () => {
+  async function onOpen() {
     const text = assemblePrompt(values());
     if (!text) { setStatus("Nothing to open yet.", "error"); return; }
     await copyToClipboard(text);
     window.open("https://claude.ai/new", "_blank", "noopener");
     setStatus("Copied. Paste into the new Claude tab.", "ok");
-  });
+  }
+
+  els.copyBtn.addEventListener("click", onCopy);
+  els.openBtn.addEventListener("click", onOpen);
+  $("mobileCopyBtn").addEventListener("click", onCopy);
+  $("mobileOpenBtn").addEventListener("click", onOpen);
 
   els.clearBtn.addEventListener("click", () => {
     els.scenario.value = "";
-    for (const k of LEVERS) els[k].value = "";
+    for (const L of LEVERS) leverEls[L.key].textarea.value = "";
     render();
     setStatus("");
     els.scenario.focus();
@@ -628,7 +807,6 @@
     });
   }
 
-  // ---- Initial render --------------------------------------------------
   render();
 })();
 </script>

@@ -1,31 +1,50 @@
 /**
  * Prompt Optimizer — Cloudflare Worker proxy.
  *
- * Accepts: POST { scenario: string }
- * Returns: { role, context, format, constraints }
+ * Generate:  POST { scenario }                                  -> { role, context, audience, format, tone, constraints, examples, success }
+ * Refine:    POST { refine: { lever, scenario, current, levers } } -> { [lever]: "refined text" }
  *
  * The Anthropic API key is read from env.ANTHROPIC_API_KEY (a Worker secret).
- * Never hardcode the key. Set it with:
- *   wrangler secret put ANTHROPIC_API_KEY
+ * Set it with:  wrangler secret put ANTHROPIC_API_KEY
  */
 
 const MODEL = "claude-sonnet-4-20250514";
 const MAX_TOKENS = 1000;
+const MAX_INPUT = 4000;
 
-const SYSTEM_PROMPT = `You are a prompt-engineering assistant. The user will describe a scenario in plain language. Your job is to suggest four prompt "levers" the user can edit:
+const LEVERS = {
+  role: "who the AI should act as",
+  context: "the background and facts the AI needs",
+  audience: "who the output is for",
+  format: "the structure of the output",
+  tone: "how the output should sound",
+  constraints: "limits and what to avoid",
+  examples: "a short example of the desired style or output",
+  success: "the success criteria: what a great result looks like",
+};
+const LEVER_KEYS = Object.keys(LEVERS);
 
-- role: who the AI should act as
-- context: the relevant background and facts the AI needs
-- format: the structure of the output
-- constraints: limits, tone, and what to avoid
+const LEVER_LIST = LEVER_KEYS.map((k) => `- ${k}: ${LEVERS[k]}`).join("\n");
+
+const GENERATE_SYSTEM = `You are a prompt-engineering assistant. The user describes a scenario in plain language. Suggest values for these prompt levers:
+
+${LEVER_LIST}
 
 Rules:
 - Return ONLY raw JSON. No prose, no markdown, no code fences.
-- The JSON object must have exactly these four string keys: "role", "context", "format", "constraints".
-- Each value must be specific and actionable for the scenario — not generic advice.
-- Where the user would need to fill in real personal details, use [bracketed placeholders] (e.g. [your landlord's name]).
-- Keep each lever concise: 1–4 sentences.
-- Do not include any other keys, comments, or explanation.`;
+- The JSON object must have exactly these string keys: ${LEVER_KEYS.map((k) => `"${k}"`).join(", ")}.
+- Each value must be specific and actionable for this scenario, not generic advice.
+- Use [bracketed placeholders] wherever the user must fill in real details.
+- Keep each lever concise: 1-4 sentences.`;
+
+const REFINE_SYSTEM = `You are a prompt-engineering assistant. You will receive a scenario, the current values of all prompt levers, and the name of ONE lever to improve.
+
+Lever meanings:
+${LEVER_LIST}
+
+Rewrite only the named lever so it is sharper, more specific, and more actionable for the scenario, consistent with the other levers and without repeating them. If the lever is empty, write it from scratch. Keep [bracketed placeholders] where the user must fill in real details. Keep it to 1-4 sentences.
+
+Return ONLY raw JSON with exactly one key: the lever name. No prose, no code fences.`;
 
 const CORS_HEADERS = {
   "access-control-allow-origin": "*",
@@ -34,44 +53,94 @@ const CORS_HEADERS = {
   "access-control-max-age": "86400",
 };
 
-function json(body, status = 200, extra = {}) {
+function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      ...CORS_HEADERS,
-      ...extra,
-    },
+    headers: { "content-type": "application/json; charset=utf-8", ...CORS_HEADERS },
   });
 }
 
-function stripFences(s) {
-  if (typeof s !== "string") return s;
-  let t = s.trim();
-  // Remove leading ```json or ``` and trailing ```
-  t = t.replace(/^```(?:json)?\s*/i, "");
-  t = t.replace(/\s*```$/i, "");
-  return t.trim();
+function parseModelJson(text) {
+  let t = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  const start = t.indexOf("{");
+  const end = t.lastIndexOf("}");
+  if (start !== -1 && end > start) t = t.slice(start, end + 1);
+  return JSON.parse(t);
 }
 
-function extractJsonObject(s) {
-  // Find the first {...} block in case the model added stray text.
-  const start = s.indexOf("{");
-  const end = s.lastIndexOf("}");
-  if (start === -1 || end === -1 || end <= start) return s;
-  return s.slice(start, end + 1);
+async function callClaude(env, system, userContent) {
+  let res;
+  try {
+    res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": env.ANTHROPIC_API_KEY,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        system,
+        messages: [{ role: "user", content: userContent }],
+      }),
+    });
+  } catch (err) {
+    throw { status: 502, message: "Failed to reach Anthropic API: " + (err?.message || String(err)) };
+  }
+
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).slice(0, 500);
+    throw { status: 502, message: `Anthropic API error (HTTP ${res.status}). ${detail}` };
+  }
+
+  const data = await res.json().catch(() => null);
+  const text = data?.content?.find?.((b) => b?.type === "text")?.text || "";
+  if (!text) throw { status: 502, message: "Anthropic API returned no text content." };
+
+  try {
+    return parseModelJson(text);
+  } catch {
+    throw { status: 502, message: "Model did not return valid JSON." };
+  }
+}
+
+const str = (v) => (typeof v === "string" ? v : "");
+
+async function handleGenerate(env, payload) {
+  const scenario = str(payload.scenario).trim();
+  if (!scenario) return json({ error: "Missing 'scenario' string in request body." }, 400);
+  if (scenario.length > MAX_INPUT) return json({ error: `Scenario too long (max ${MAX_INPUT} chars).` }, 400);
+
+  const parsed = await callClaude(env, GENERATE_SYSTEM, `Scenario:\n${scenario}`);
+  const out = {};
+  for (const k of LEVER_KEYS) out[k] = str(parsed[k]);
+  return json(out);
+}
+
+async function handleRefine(env, refine) {
+  const lever = str(refine.lever);
+  if (!LEVER_KEYS.includes(lever)) return json({ error: `Unknown lever '${lever}'.` }, 400);
+
+  const scenario = str(refine.scenario).trim();
+  const levers = refine.levers && typeof refine.levers === "object" ? refine.levers : {};
+  const current = str(refine.current).trim() || str(levers[lever]).trim();
+  if (!scenario && !current) return json({ error: "Provide a scenario or current lever text to refine." }, 400);
+
+  const leverDump = LEVER_KEYS.map((k) => `${k}: ${str(levers[k]).trim() || "(empty)"}`).join("\n");
+  const userContent = `Scenario:\n${scenario || "(none given)"}\n\nCurrent levers:\n${leverDump}\n\nLever to refine: ${lever}\nCurrent value: ${current || "(empty)"}`;
+  if (userContent.length > MAX_INPUT * 3) return json({ error: "Input too long to refine." }, 400);
+
+  const parsed = await callClaude(env, REFINE_SYSTEM, userContent);
+  const value = str(parsed[lever]);
+  if (!value) return json({ error: "Model returned no refined text." }, 502);
+  return json({ [lever]: value });
 }
 
 export default {
   async fetch(request, env) {
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
-    }
-
-    if (request.method !== "POST") {
-      return json({ error: "Method not allowed. Use POST." }, 405);
-    }
-
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
+    if (request.method !== "POST") return json({ error: "Method not allowed. Use POST." }, 405);
     if (!env.ANTHROPIC_API_KEY) {
       return json({ error: "Server misconfigured: ANTHROPIC_API_KEY secret is not set." }, 500);
     }
@@ -82,81 +151,12 @@ export default {
     } catch {
       return json({ error: "Request body must be valid JSON." }, 400);
     }
+    if (!payload || typeof payload !== "object") return json({ error: "Request body must be a JSON object." }, 400);
 
-    const scenario = typeof payload?.scenario === "string" ? payload.scenario.trim() : "";
-    if (!scenario) {
-      return json({ error: "Missing 'scenario' string in request body." }, 400);
-    }
-    if (scenario.length > 4000) {
-      return json({ error: "Scenario too long (max 4000 chars)." }, 400);
-    }
-
-    let apiRes;
     try {
-      apiRes = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-api-key": env.ANTHROPIC_API_KEY,
-          "anthropic-version": "2023-06-01",
-        },
-        body: JSON.stringify({
-          model: MODEL,
-          max_tokens: MAX_TOKENS,
-          system: SYSTEM_PROMPT,
-          messages: [
-            { role: "user", content: `Scenario:\n${scenario}` },
-          ],
-        }),
-      });
+      return payload.refine ? await handleRefine(env, payload.refine) : await handleGenerate(env, payload);
     } catch (err) {
-      return json({ error: "Failed to reach Anthropic API: " + (err?.message || String(err)) }, 502);
+      return json({ error: err?.message || "Unexpected error." }, err?.status || 500);
     }
-
-    if (!apiRes.ok) {
-      let detail = "";
-      try {
-        const errBody = await apiRes.text();
-        detail = errBody.slice(0, 500);
-      } catch {}
-      return json({ error: `Anthropic API error (HTTP ${apiRes.status}). ${detail}` }, 502);
-    }
-
-    let data;
-    try {
-      data = await apiRes.json();
-    } catch {
-      return json({ error: "Anthropic API returned non-JSON." }, 502);
-    }
-
-    // Extract first text block from content array.
-    const text = Array.isArray(data?.content)
-      ? data.content.find((b) => b?.type === "text")?.text || ""
-      : "";
-
-    if (!text) {
-      return json({ error: "Anthropic API returned no text content." }, 502);
-    }
-
-    const cleaned = extractJsonObject(stripFences(text));
-
-    let parsed;
-    try {
-      parsed = JSON.parse(cleaned);
-    } catch {
-      return json({
-        error: "Model did not return valid JSON.",
-        raw: text.slice(0, 500),
-      }, 502);
-    }
-
-    const out = {
-      role: typeof parsed.role === "string" ? parsed.role : "",
-      context: typeof parsed.context === "string" ? parsed.context : "",
-      format: typeof parsed.format === "string" ? parsed.format : "",
-      constraints: typeof parsed.constraints === "string" ? parsed.constraints : "",
-    };
-
-    return json(out, 200);
   },
 };
